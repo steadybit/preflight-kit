@@ -3,7 +3,7 @@
 ## 2.2.2
 
 - fix: the SDK's own error titles ("Failed to parse request body", "Failed to start preflight" and so on) no longer end with a full stop, like other titles. See the [wording guide](https://github.com/steadybit/extension-kit/blob/main/docs/wording.md#punctuation).
-- fix: "Failed to persist preflight state" and "Failed to encode preflight state" name the preflight state instead of `preflightAction` or action state, and "Preflight was stopped by extension: <reason>" has its colon on the status path too.
+- fix: "Failed to persist preflight state" and "Failed to encode preflight state" name the preflight state instead of `preflightAction` or action state, and "Preflight was stopped by extension: <reason>" has its colon on the cancel path too.
 
 ## 2.1.1
 
