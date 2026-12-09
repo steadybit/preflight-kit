@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.2.2
+
+- fix: the SDK's own error titles ("Failed to parse request body", "Failed to start preflight" and so on) no longer end with a full stop, like other titles. See the [wording guide](https://github.com/steadybit/extension-kit/blob/main/docs/wording.md#punctuation).
+- fix: "Failed to persist preflight state" and "Failed to encode preflight state" name the preflight state instead of `preflightAction` or action state, and "Preflight was stopped by extension: <reason>" has its colon on the cancel path too.
+
 ## 2.1.1
 
 - fix: prevent data races and panics in the preflight stop/heartbeat handling — guard the shared `stopEvents` slice with a mutex, make `heartbeat.Monitor.Stop` idempotent, and make `RecordHeartbeat` a non-blocking, closed-safe send, so concurrent stop/status/timeout paths can no longer crash the extension (double-close / send-on-closed-channel / slice race)
