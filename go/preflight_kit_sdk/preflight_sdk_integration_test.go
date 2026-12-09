@@ -128,7 +128,7 @@ func testcaseHeartbeatTimeout(t *testing.T, op PreflightOperations) {
 func testCaseStatusWithGenericError(t *testing.T, op PreflightOperations) {
 	op.preflight.statusError = fmt.Errorf("this is a test error")
 	statusResult, err := op.statusResult(t, preflight_kit_api.PreflightState{})
-	assert.Equal(t, &preflight_kit_api.PreflightKitError{Title: "Failed to read preflight status.", Detail: new("this is a test error")}, statusResult.Error)
+	assert.Equal(t, &preflight_kit_api.PreflightKitError{Title: "Failed to read preflight status", Detail: new("this is a test error")}, statusResult.Error)
 	assert.Nil(t, err)
 	op.assertCall(t, "Status", ANY_ARG)
 }

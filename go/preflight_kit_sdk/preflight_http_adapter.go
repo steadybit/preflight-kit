@@ -51,7 +51,7 @@ func (a *preflightHttpAdapter[T]) handleStart(w http.ResponseWriter, r *http.Req
 		return
 	}
 	if err != nil {
-		exthttp.WriteError(w, extension_kit.ToError("Failed to parse request body.", err))
+		exthttp.WriteError(w, extension_kit.ToError("Failed to parse request body", err))
 		return
 	}
 
@@ -62,13 +62,13 @@ func (a *preflightHttpAdapter[T]) handleStart(w http.ResponseWriter, r *http.Req
 	}
 
 	if result.State != nil {
-		exthttp.WriteError(w, extension_kit.ToError("Please modify the state using the given state pointer.", err))
+		exthttp.WriteError(w, extension_kit.ToError("Please modify the state using the given state pointer", err))
 	}
 
 	var convertedState preflight_kit_api.PreflightState
 	conversionErr := extconversion.Convert(state, &convertedState)
 	if conversionErr != nil {
-		exthttp.WriteError(w, extension_kit.ToError("Failed to encode action state.", conversionErr))
+		exthttp.WriteError(w, extension_kit.ToError("Failed to encode action state", conversionErr))
 		return
 	}
 	result.State = convertedState
@@ -77,7 +77,7 @@ func (a *preflightHttpAdapter[T]) handleStart(w http.ResponseWriter, r *http.Req
 		var extensionError *extension_kit.ExtensionError
 		isExtensionError := errors.As(err, &extensionError)
 		if !isExtensionError {
-			extensionError = new(extension_kit.ToError("Failed to start preflight.", err))
+			extensionError = new(extension_kit.ToError("Failed to start preflight", err))
 		}
 		result.Error = &preflight_kit_api.PreflightKitError{
 			Title:    extensionError.Title,
@@ -90,7 +90,7 @@ func (a *preflightHttpAdapter[T]) handleStart(w http.ResponseWriter, r *http.Req
 	if a.description.Cancel != nil {
 		err = statePersister.PersistState(r.Context(), &state_persister.PersistedState{PreflightActionExecutionId: parsedBody.PreflightActionExecutionId, PreflightActionId: a.description.Id, State: convertedState})
 		if err != nil {
-			exthttp.WriteError(w, extension_kit.ToError("Failed to persist preflightAction state.", err))
+			exthttp.WriteError(w, extension_kit.ToError("Failed to persist preflightAction state", err))
 			return
 		}
 		if a.description.Status.CallInterval != nil {
@@ -111,7 +111,7 @@ func parseStartRequest(w http.ResponseWriter, body []byte) (preflight_kit_api.St
 	var parsedBody preflight_kit_api.StartPreflightRequestBody
 	err := json.Unmarshal(body, &parsedBody)
 	if err != nil {
-		exthttp.WriteError(w, extension_kit.ToError("Failed to parse request body.", err))
+		exthttp.WriteError(w, extension_kit.ToError("Failed to parse request body", err))
 		return preflight_kit_api.StartPreflightRequestBody{}, nil, true
 	}
 	return parsedBody, err, false
@@ -121,7 +121,7 @@ func (a *preflightHttpAdapter[T]) handleStatus(w http.ResponseWriter, r *http.Re
 	var parsedBody preflight_kit_api.StatusPreflightRequestBody
 	err := json.Unmarshal(body, &parsedBody)
 	if err != nil {
-		exthttp.WriteError(w, extension_kit.ToError("Failed to parse request body.", err))
+		exthttp.WriteError(w, extension_kit.ToError("Failed to parse request body", err))
 		return
 	}
 
@@ -143,7 +143,7 @@ func (a *preflightHttpAdapter[T]) handleStatus(w http.ResponseWriter, r *http.Re
 	state := preflight.NewEmptyState()
 	err = extconversion.Convert(parsedBody.State, &state)
 	if err != nil {
-		exthttp.WriteError(w, extension_kit.ToError("Failed to parse state.", err))
+		exthttp.WriteError(w, extension_kit.ToError("Failed to parse state", err))
 		return
 	}
 
@@ -153,13 +153,13 @@ func (a *preflightHttpAdapter[T]) handleStatus(w http.ResponseWriter, r *http.Re
 	}
 
 	if result.State != nil {
-		exthttp.WriteError(w, extension_kit.ToError("Please modify the state using the given state pointer.", err))
+		exthttp.WriteError(w, extension_kit.ToError("Please modify the state using the given state pointer", err))
 	}
 
 	var convertedState preflight_kit_api.PreflightState
 	conversionErr := extconversion.Convert(state, &convertedState)
 	if conversionErr != nil {
-		exthttp.WriteError(w, extension_kit.ToError("Failed to encode preflight state.", conversionErr))
+		exthttp.WriteError(w, extension_kit.ToError("Failed to encode preflight state", conversionErr))
 		return
 	}
 	result.State = &convertedState
@@ -168,7 +168,7 @@ func (a *preflightHttpAdapter[T]) handleStatus(w http.ResponseWriter, r *http.Re
 		var extensionError *extension_kit.ExtensionError
 		isExtensionError := errors.As(err, &extensionError)
 		if !isExtensionError {
-			extensionError = new(extension_kit.ToError("Failed to read preflight status.", err))
+			extensionError = new(extension_kit.ToError("Failed to read preflight status", err))
 		}
 		result.Error = &preflight_kit_api.PreflightKitError{
 			Title:    extensionError.Title,
@@ -181,7 +181,7 @@ func (a *preflightHttpAdapter[T]) handleStatus(w http.ResponseWriter, r *http.Re
 	if a.description.Cancel != nil {
 		err = statePersister.PersistState(r.Context(), &state_persister.PersistedState{PreflightActionExecutionId: parsedBody.PreflightActionExecutionId, PreflightActionId: a.description.Id, State: convertedState})
 		if err != nil {
-			exthttp.WriteError(w, extension_kit.ToError("Failed to persist preflight state.", err))
+			exthttp.WriteError(w, extension_kit.ToError("Failed to persist preflight state", err))
 			return
 		}
 	}
@@ -199,7 +199,7 @@ func (a *preflightHttpAdapter[T]) handleCancel(w http.ResponseWriter, r *http.Re
 	var parsedBody preflight_kit_api.CancelPreflightRequestBody
 	err := json.Unmarshal(body, &parsedBody)
 	if err != nil {
-		exthttp.WriteError(w, extension_kit.ToError("Failed to parse request body.", err))
+		exthttp.WriteError(w, extension_kit.ToError("Failed to parse request body", err))
 		return
 	}
 
@@ -217,7 +217,7 @@ func (a *preflightHttpAdapter[T]) handleCancel(w http.ResponseWriter, r *http.Re
 	state := preflight.NewEmptyState()
 	err = extconversion.Convert(parsedBody.State, &state)
 	if err != nil {
-		exthttp.WriteError(w, extension_kit.ToError("Failed to parse state.", err))
+		exthttp.WriteError(w, extension_kit.ToError("Failed to parse state", err))
 		return
 	}
 
@@ -230,7 +230,7 @@ func (a *preflightHttpAdapter[T]) handleCancel(w http.ResponseWriter, r *http.Re
 		if isExtensionError {
 			exthttp.WriteError(w, extensionError)
 		} else {
-			exthttp.WriteError(w, extension_kit.ToError("Failed to cancel preflight.", err))
+			exthttp.WriteError(w, extension_kit.ToError("Failed to cancel preflight", err))
 		}
 		return
 	}
