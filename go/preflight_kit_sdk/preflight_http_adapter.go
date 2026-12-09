@@ -23,6 +23,7 @@ import (
 const (
 	defaultCallInterval  = "1s"
 	minHeartbeatInterval = 5 * time.Second
+	errParseRequestBody  = "Failed to parse request body"
 )
 
 type preflightHttpAdapter[T any] struct {
@@ -51,7 +52,7 @@ func (a *preflightHttpAdapter[T]) handleStart(w http.ResponseWriter, r *http.Req
 		return
 	}
 	if err != nil {
-		exthttp.WriteError(w, extension_kit.ToError("Failed to parse request body", err))
+		exthttp.WriteError(w, extension_kit.ToError(errParseRequestBody, err))
 		return
 	}
 
@@ -111,7 +112,7 @@ func parseStartRequest(w http.ResponseWriter, body []byte) (preflight_kit_api.St
 	var parsedBody preflight_kit_api.StartPreflightRequestBody
 	err := json.Unmarshal(body, &parsedBody)
 	if err != nil {
-		exthttp.WriteError(w, extension_kit.ToError("Failed to parse request body", err))
+		exthttp.WriteError(w, extension_kit.ToError(errParseRequestBody, err))
 		return preflight_kit_api.StartPreflightRequestBody{}, nil, true
 	}
 	return parsedBody, err, false
@@ -121,7 +122,7 @@ func (a *preflightHttpAdapter[T]) handleStatus(w http.ResponseWriter, r *http.Re
 	var parsedBody preflight_kit_api.StatusPreflightRequestBody
 	err := json.Unmarshal(body, &parsedBody)
 	if err != nil {
-		exthttp.WriteError(w, extension_kit.ToError("Failed to parse request body", err))
+		exthttp.WriteError(w, extension_kit.ToError(errParseRequestBody, err))
 		return
 	}
 
@@ -199,7 +200,7 @@ func (a *preflightHttpAdapter[T]) handleCancel(w http.ResponseWriter, r *http.Re
 	var parsedBody preflight_kit_api.CancelPreflightRequestBody
 	err := json.Unmarshal(body, &parsedBody)
 	if err != nil {
-		exthttp.WriteError(w, extension_kit.ToError("Failed to parse request body", err))
+		exthttp.WriteError(w, extension_kit.ToError(errParseRequestBody, err))
 		return
 	}
 
