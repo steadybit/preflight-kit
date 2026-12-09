@@ -68,7 +68,7 @@ func (a *preflightHttpAdapter[T]) handleStart(w http.ResponseWriter, r *http.Req
 	var convertedState preflight_kit_api.PreflightState
 	conversionErr := extconversion.Convert(state, &convertedState)
 	if conversionErr != nil {
-		exthttp.WriteError(w, extension_kit.ToError("Failed to encode action state", conversionErr))
+		exthttp.WriteError(w, extension_kit.ToError("Failed to encode preflight state", conversionErr))
 		return
 	}
 	result.State = convertedState
@@ -90,7 +90,7 @@ func (a *preflightHttpAdapter[T]) handleStart(w http.ResponseWriter, r *http.Req
 	if a.description.Cancel != nil {
 		err = statePersister.PersistState(r.Context(), &state_persister.PersistedState{PreflightActionExecutionId: parsedBody.PreflightActionExecutionId, PreflightActionId: a.description.Id, State: convertedState})
 		if err != nil {
-			exthttp.WriteError(w, extension_kit.ToError("Failed to persist preflightAction state", err))
+			exthttp.WriteError(w, extension_kit.ToError("Failed to persist preflight state", err))
 			return
 		}
 		if a.description.Status.CallInterval != nil {
@@ -208,7 +208,7 @@ func (a *preflightHttpAdapter[T]) handleCancel(w http.ResponseWriter, r *http.Re
 	if stopEvent := getStopEvent(parsedBody.PreflightActionExecutionId); stopEvent != nil {
 		exthttp.WriteBody(w, preflight_kit_api.CancelResult{
 			Error: &preflight_kit_api.PreflightKitError{
-				Title: fmt.Sprintf("Preflight was stopped by extension %s", stopEvent.reason),
+				Title: fmt.Sprintf("Preflight was stopped by extension: %s", stopEvent.reason),
 			},
 		})
 		return
