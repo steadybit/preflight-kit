@@ -4,7 +4,7 @@
 
 There are two common issues causing this:
 
-1. The agent couldn't (properly) communicate with the extension. To analyze this further, please inspect the agent log.
+1. The agent couldn't (properly) communicate with the extension. To analyze this further, inspect the agent log.
 2. The preflight action is not properly registered. Ensure that the preflight action is correctly defined in the extension and that the agent has access to it.
 3. The preflight action is not properly configured for all experiments or a specific team. Ensure that the preflight action is enabled for the specific experiment or team you are testing. See: [Preflight Integration](https://platform.steadybit.com/settings/integrations/preflightAction).
 

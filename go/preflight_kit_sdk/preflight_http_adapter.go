@@ -63,7 +63,7 @@ func (a *preflightHttpAdapter[T]) handleStart(w http.ResponseWriter, r *http.Req
 	}
 
 	if result.State != nil {
-		exthttp.WriteError(w, extension_kit.ToError("Please modify the state using the given state pointer", err))
+		exthttp.WriteError(w, extension_kit.ToError("Modify the state through the given state pointer", err))
 	}
 
 	var convertedState preflight_kit_api.PreflightState
@@ -154,7 +154,7 @@ func (a *preflightHttpAdapter[T]) handleStatus(w http.ResponseWriter, r *http.Re
 	}
 
 	if result.State != nil {
-		exthttp.WriteError(w, extension_kit.ToError("Please modify the state using the given state pointer", err))
+		exthttp.WriteError(w, extension_kit.ToError("Modify the state through the given state pointer", err))
 	}
 
 	var convertedState preflight_kit_api.PreflightState
