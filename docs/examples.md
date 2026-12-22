@@ -2,17 +2,12 @@
 
 This document shows what a preflight action looks like when it is implemented with the Go SDK of PreflightKit.
 
-Both examples are part of the [scaffold extension](https://github.com/steadybit/extension-scaffold), where you can run them and send requests to them with the `README.http` file:
-
-- [Maintenance window check](https://github.com/steadybit/extension-scaffold/blob/main/extpreflight/maintenance_window.go): the smallest useful preflight. It decides on a configured time window and the clock. It is shown below.
-- [Change ticket check](https://github.com/steadybit/extension-scaffold/blob/main/extpreflight/change_ticket.go): reads an experiment property, asks a change system, writes a property back to the experiment run and stops a running experiment.
-
 ## Structure of a preflight action
 
 A preflight action is a Go struct that implements the interface `preflight_kit_sdk.Preflight[T]`. `T` is the type of the state that the preflight keeps between its calls. The extension itself keeps nothing in memory: Steadybit sends the state returned by one call along with the next call.
 
 ```go
-package extpreflight
+package mypreflight
 
 import (
 	"context"
@@ -86,11 +81,11 @@ func (p *MaintenanceWindowPreflight) Status(_ context.Context, _ *MaintenanceWin
 }
 ```
 
-The version in the scaffold extension reads the window and its timezone from the configuration.
+A real check would read the window and its timezone from the extension's configuration.
 
 ## Beyond the basics
 
-The change ticket check in the scaffold extension shows what else a preflight can do:
+A preflight can do more than answer yes or no:
 
 - **Read the experiment run:** `request.ExperimentExecution` in `Start` carries the name, steps, targets, properties and who started the run.
 - **Keep state:** change the state in `Start`, and `Status` receives it.

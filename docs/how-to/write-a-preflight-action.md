@@ -34,8 +34,8 @@ Add to the main.go file:
 
 ```go
 
-// register your preflight action
-preflight_kit_sdk.RegisterPreflight(extpreflight.NewMaintenanceWindowPreflight())
+// register your preflight action, for example the one from examples.md
+preflight_kit_sdk.RegisterPreflight(NewMaintenanceWindowPreflight())
 
 // add it to the extension list response type
 type ExtensionListResponse struct {
@@ -56,10 +56,7 @@ func getExtensionList() ExtensionListResponse {
 
 Create a new file `preflight.go` and implement your preflight action:
 
-See our [example](examples.md) for a preflight implementation. The scaffold extension ships two preflight actions you can start from:
-
-- [maintenance_window.go](https://github.com/steadybit/extension-scaffold/blob/main/extpreflight/maintenance_window.go): the smallest useful preflight. It decides on a configured time window and the clock.
-- [change_ticket.go](https://github.com/steadybit/extension-scaffold/blob/main/extpreflight/change_ticket.go): reads an experiment property, asks a change system, writes a property back to the experiment run and stops a running experiment.
+See our [example](examples.md) for a preflight implementation.
 
 
 
