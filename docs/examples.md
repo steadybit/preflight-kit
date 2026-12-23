@@ -179,4 +179,4 @@ A preflight can do more than answer yes or no:
 - **Write back:** return `Modifications` to set a property of the experiment run. The property must exist in Steadybit and be editable in the experiment run.
 - **Add a summary:** return a `Summary` that Steadybit shows with the preflight in the experiment run.
 - **Stop a running experiment:** with the trigger "While the experiment is running", Steadybit starts a new execution of the preflight at every interval. A failed result cancels the experiment.
-- **Clean up:** implement `preflight_kit_sdk.PreflightWithCancel` and declare a cancel endpoint if the preflight has something to release.
+- **Clean up:** implement `preflight_kit_sdk.PreflightWithCancel` if the preflight has something to release. The SDK then declares the cancel endpoint for you.

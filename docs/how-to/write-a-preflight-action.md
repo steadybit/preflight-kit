@@ -35,7 +35,7 @@ Add to the main.go file:
 ```go
 
 // register your preflight action, for example the one from examples.md
-preflight_kit_sdk.RegisterPreflight(NewMaintenanceWindowPreflight())
+preflight_kit_sdk.RegisterPreflight(mypreflight.NewMaintenanceWindowPreflight())
 
 // add it to the extension list response type
 type ExtensionListResponse struct {
