@@ -83,12 +83,99 @@ func (p *MaintenanceWindowPreflight) Status(_ context.Context, _ *MaintenanceWin
 
 A real check would read the window and its timezone from the extension's configuration.
 
+## Reading the experiment run and keeping state
+
+Only `Start` receives the experiment run. `Status` receives only the state. So when the decision in `Status` depends on the run, `Start` puts what it needs into the state. Steadybit sends the state back with every status call.
+
+This example reads the experiment property `changeTicket` in `Start`, and `Status` decides on it. The property must exist in Steadybit, under Settings > Properties.
+
+```go
+package mypreflight
+
+import (
+	"context"
+	"fmt"
+	"strings"
+
+	"github.com/steadybit/extension-kit/extbuild"
+	"github.com/steadybit/extension-kit/extutil"
+	"github.com/steadybit/preflight-kit/go/preflight_kit_api"
+	"github.com/steadybit/preflight-kit/go/preflight_kit_sdk/v2"
+)
+
+// ChangeTicketPreflight only lets experiments run that carry a change ticket.
+type ChangeTicketPreflight struct {
+}
+
+// ChangeTicketPreflightState is what the preflight remembers between the start and the status
+// calls. Only exported fields are part of the state.
+type ChangeTicketPreflightState struct {
+	TicketId string
+}
+
+var _ preflight_kit_sdk.Preflight[ChangeTicketPreflightState] = (*ChangeTicketPreflight)(nil)
+
+func NewChangeTicketPreflight() *ChangeTicketPreflight {
+	return &ChangeTicketPreflight{}
+}
+
+func (p *ChangeTicketPreflight) NewEmptyState() ChangeTicketPreflightState {
+	return ChangeTicketPreflightState{}
+}
+
+func (p *ChangeTicketPreflight) Describe() preflight_kit_api.PreflightDescription {
+	return preflight_kit_api.PreflightDescription{
+		Id:                      "com.example.preflights.change-ticket",
+		Version:                 extbuild.GetSemverVersionStringOrUnknown(),
+		Label:                   "Change ticket check",
+		Description:             "Lets experiments run only with a change ticket.",
+		TargetAttributeIncludes: []string{},
+		Start:                   preflight_kit_api.MutatingEndpointReference{},
+		Status: preflight_kit_api.MutatingEndpointReferenceWithCallInterval{
+			CallInterval: extutil.Ptr("1s"),
+		},
+	}
+}
+
+// Start reads the property from the experiment run and writes it to the state.
+func (p *ChangeTicketPreflight) Start(_ context.Context, state *ChangeTicketPreflightState, request preflight_kit_api.StartPreflightRequestBody) (*preflight_kit_api.StartResult, error) {
+	if properties := request.ExperimentExecution.Properties; properties != nil {
+		if value, ok := (*properties)["changeTicket"]; ok && value != nil {
+			state.TicketId = strings.TrimSpace(fmt.Sprint(value))
+		}
+	}
+	return &preflight_kit_api.StartResult{}, nil
+}
+
+// Status reads the ticket from the state. The experiment run is not part of this call.
+func (p *ChangeTicketPreflight) Status(_ context.Context, state *ChangeTicketPreflightState) (*preflight_kit_api.StatusResult, error) {
+	if state.TicketId == "" {
+		return &preflight_kit_api.StatusResult{
+			Completed: true,
+			Error: &preflight_kit_api.PreflightKitError{
+				Title:  "No change ticket",
+				Detail: extutil.Ptr("Set the property \"changeTicket\" of the experiment to a change ticket."),
+				Status: extutil.Ptr(preflight_kit_api.Failed),
+			},
+		}, nil
+	}
+
+	// A real check would look the ticket up in your change system here.
+	return &preflight_kit_api.StatusResult{
+		Completed: true,
+		Summary: &preflight_kit_api.Summary{
+			Level: preflight_kit_api.SummaryLevelInfo,
+			Text:  fmt.Sprintf("Change ticket %s is set.", state.TicketId),
+		},
+	}, nil
+}
+```
+
 ## Beyond the basics
 
 A preflight can do more than answer yes or no:
 
-- **Read the experiment run:** `request.ExperimentExecution` in `Start` carries the name, steps, targets, properties and who started the run.
-- **Keep state:** change the state in `Start`, and `Status` receives it.
+- **Read more of the experiment run:** besides the properties, `request.ExperimentExecution` in `Start` carries the name, steps, targets and who started the run.
 - **Write back:** return `Modifications` to set a property of the experiment run. The property must exist in Steadybit and be editable in the experiment run.
 - **Add a summary:** return a `Summary` that Steadybit shows with the preflight in the experiment run.
 - **Stop a running experiment:** with the trigger "While the experiment is running", Steadybit starts a new execution of the preflight at every interval. A failed result cancels the experiment.
