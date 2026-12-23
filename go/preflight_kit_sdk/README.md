@@ -26,10 +26,7 @@ go get github.com/steadybit/preflight-kit/go/preflight_kit_sdk
     - Examples:
         - [go/preflight_kit_sdk/example_preflight_test.go](./example_preflight_test.go)
 
-2. Implement other interfaces if you need them:
-    - `preflight_kit_sdk.PreflightWithStatus`
-    - `preflight_kit_sdk.PreflightWithStop`
-    - `preflight_kit_sdk.PreflightWithMetricQuery`
+2. Implement `preflight_kit_sdk.PreflightWithCancel` as well if your preflight has something to clean up.
 
 3. Register your preflight:
    ```go

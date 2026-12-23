@@ -34,8 +34,8 @@ Add to the main.go file:
 
 ```go
 
-// register your preflight action
-preflight_kit_sdk.RegisterPreflight(extpreflight.NewSimplePreflight())
+// register your preflight action, for example the one from examples.md
+preflight_kit_sdk.RegisterPreflight(mypreflight.NewMaintenanceWindowPreflight())
 
 // add it to the extension list response type
 type ExtensionListResponse struct {
@@ -48,7 +48,7 @@ func getExtensionList() ExtensionListResponse {
         ...
         
         // See this document to learn more about the preflight list:
-        // https://github.com/steadybit/preflight-kit/main/docs/preflight-api.md#index-response
+        // https://github.com/steadybit/preflight-kit/blob/main/docs/preflight-api.md#preflight-list
         PreflightList: preflight_kit_sdk.GetPreflightList(),
     }
 }

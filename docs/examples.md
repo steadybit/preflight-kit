@@ -1,132 +1,182 @@
 # Examples
 
-This document provides examples of preflight actions that can be implemented using PreflightKit.
+This document shows what a preflight action looks like when it is implemented with the Go SDK of PreflightKit.
 
-## Example Preflight Action Structure
+## Structure of a preflight action
 
-Preflight actions are typically implemented as Go structs that satisfy the preflight interface. Here's a basic example of a preflight action that demonstrates the structure:
+A preflight action is a Go struct that implements the interface `preflight_kit_sdk.Preflight[T]`. `T` is the type of the state that the preflight keeps between its calls. The extension itself keeps nothing in memory: Steadybit sends the state returned by one call along with the next call.
 
 ```go
-package extpreflight
+package mypreflight
 
 import (
 	"context"
-	"errors"
-	"github.com/google/uuid"
-	extension_kit "github.com/steadybit/extension-kit"
+	"fmt"
+	"time"
+
+	"github.com/steadybit/extension-kit/extbuild"
 	"github.com/steadybit/extension-kit/extutil"
 	"github.com/steadybit/preflight-kit/go/preflight_kit_api"
-	"sync"
+	"github.com/steadybit/preflight-kit/go/preflight_kit_sdk/v2"
 )
 
-// MaintenanceWindowPreflight actions if experiments run within allowed time windows
+// MaintenanceWindowPreflight only lets experiments run between 20:00 and 06:00 UTC.
 type MaintenanceWindowPreflight struct {
-	// You can add fields here for configuration, etc.
-	runningPreflights sync.Map // Used to track running preflight actions
-	statusCounts      sync.Map // Used to count status calls
 }
 
-// NewMaintenanceWindowPreflight creates a new maintenance window preflight
+// MaintenanceWindowPreflightState is empty: this preflight does not need to remember anything
+// between the start and the status call.
+type MaintenanceWindowPreflightState struct {
+}
+
+// Make sure the preflight implements all required interfaces
+var _ preflight_kit_sdk.Preflight[MaintenanceWindowPreflightState] = (*MaintenanceWindowPreflight)(nil)
+
 func NewMaintenanceWindowPreflight() *MaintenanceWindowPreflight {
 	return &MaintenanceWindowPreflight{}
 }
 
-// Describe returns the preflight description
+func (p *MaintenanceWindowPreflight) NewEmptyState() MaintenanceWindowPreflightState {
+	return MaintenanceWindowPreflightState{}
+}
+
 func (p *MaintenanceWindowPreflight) Describe() preflight_kit_api.PreflightDescription {
 	return preflight_kit_api.PreflightDescription{
 		Id:          "com.example.preflights.maintenance-window",
-		Version:     "v0.1.0",
-		Label:       "Maintenance Window Check",
-		Description: "Ensures experiments only run during specified maintenance windows",
-		Icon: extutil.Ptr("data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjQiIGhlaWdodD0iMjQiIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHBhdGggZD0iTTEyIDIxQzE2Ljk3MDYgMjEgMjEgMTYuOTcwNiAyMSAxMkMyMSA3LjAyOTQ0IDE2Ljk3MDYgMyAxMiAzQzcuMDI5NDQgMyAzIDcuMDI5NDQgMyAxMkMzIDE2Ljk3MDYgNy4wMjk0NCAyMSAxMiAyMVoiIHN0cm9rZT0iIzE4MTgxOCIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz4KPHBhdGggZD0iTTEyIDYuNzVWMTJINi43NjgwMSIgc3Ryb2tlPSIjMTgxODE4IiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPgo8L3N2Zz4K"),
-		TargetAttributeIncludes: []string{"host.hostname", "k8s.deployment"},
-		// Define endpoint references for the preflight lifecycle
-		Start: preflight_kit_api.MutatingEndpointReference{},
+		Version:     extbuild.GetSemverVersionStringOrUnknown(),
+		Label:       "Maintenance window check",
+		Description: "Lets experiments run only inside the maintenance window.",
+		// The attributes of the experiment's targets that Steadybit should send along.
+		TargetAttributeIncludes: []string{},
+		Start:                   preflight_kit_api.MutatingEndpointReference{},
 		Status: preflight_kit_api.MutatingEndpointReferenceWithCallInterval{
-			CallInterval: extutil.Ptr("1s"), // Status will be checked every 1 second
+			CallInterval: extutil.Ptr("1s"),
 		},
-		Cancel: &preflight_kit_api.MutatingEndpointReference{},
 	}
 }
 
-// Start initiates the preflight action
-func (p *MaintenanceWindowPreflight) Start(_ context.Context, request preflight_kit_api.StartPreflightRequestBody) (*preflight_kit_api.StartResult, error) {
-	// Store the experiment execution details for later use
-	p.runningPreflights.Store(request.PreflightActionExecutionId, request.ExperimentExecution)
-
-	// Example of how to return an error if needed
-	if request.ExperimentExecution.Name != nil && *request.ExperimentExecution.Name == "TechnicalError" {
-		return nil, extutil.Ptr(extension_kit.ToError("Technical error during preflight start", errors.New("detailed error info")))
-	}
-
-	// Example of returning a failure
-	if request.ExperimentExecution.Name != nil && *request.ExperimentExecution.Name == "StartFailure" {
-		return &preflight_kit_api.StartResult{
-			Error: extutil.Ptr(preflight_kit_api.PreflightKitError{
-				Title:  "Preflight start failure",
-				Status: extutil.Ptr(preflight_kit_api.Failed),
-			}),
-		}, nil
-	}
-
-	// Normal successful start
+// Start receives the experiment run in the request. It must answer within a few seconds.
+// There is nothing to prepare here, the decision is made in Status.
+func (p *MaintenanceWindowPreflight) Start(_ context.Context, _ *MaintenanceWindowPreflightState, _ preflight_kit_api.StartPreflightRequestBody) (*preflight_kit_api.StartResult, error) {
 	return &preflight_kit_api.StartResult{}, nil
 }
 
-// Status checks the current status of the preflight
-func (p *MaintenanceWindowPreflight) Status(_ context.Context, request preflight_kit_api.StatusPreflightRequestBody) (*preflight_kit_api.StatusResult, error) {
-	// Increment the status counter for this preflight
-	count := p.incrementStatusCounter(request.PreflightActionExecutionId)
-
-	// Return not completed for the first few calls to simulate a longer-running check
-	if count < 2 {
-		return &preflight_kit_api.StatusResult{Completed: false}, nil
+// Status decides. Steadybit calls it until the result says `Completed: true`.
+func (p *MaintenanceWindowPreflight) Status(_ context.Context, _ *MaintenanceWindowPreflightState) (*preflight_kit_api.StatusResult, error) {
+	now := time.Now().UTC()
+	if now.Hour() >= 20 || now.Hour() < 6 {
+		return &preflight_kit_api.StatusResult{Completed: true}, nil
 	}
 
-	// Get the stored experiment execution
-	executionObj, ok := p.runningPreflights.Load(request.PreflightActionExecutionId)
-	if !ok {
-		return nil, extutil.Ptr(extension_kit.ToError("Preflight not found", errors.New("no preflight with given ID")))
+	// An error in the result with the status failed means: the check worked, and the answer is no.
+	// Returning a Go error instead means a technical problem, and Steadybit shows the preflight as errored.
+	return &preflight_kit_api.StatusResult{
+		Completed: true,
+		Error: &preflight_kit_api.PreflightKitError{
+			Title:  "Outside maintenance window",
+			Detail: extutil.Ptr(fmt.Sprintf("Experiments may run between 20:00 and 06:00 (UTC). It is %s now.", now.Format("15:04"))),
+			Status: extutil.Ptr(preflight_kit_api.Failed),
+		},
+	}, nil
+}
+```
+
+A real check would read the window and its timezone from the extension's configuration.
+
+## Reading the experiment run and keeping state
+
+Only `Start` receives the experiment run. `Status` receives only the state. So when the decision in `Status` depends on the run, `Start` puts what it needs into the state. Steadybit sends the state back with every status call.
+
+This example reads the experiment property `changeTicket` in `Start`, and `Status` decides on it. The property must exist in Steadybit, under Settings > Properties.
+
+```go
+package mypreflight
+
+import (
+	"context"
+	"fmt"
+	"strings"
+
+	"github.com/steadybit/extension-kit/extbuild"
+	"github.com/steadybit/extension-kit/extutil"
+	"github.com/steadybit/preflight-kit/go/preflight_kit_api"
+	"github.com/steadybit/preflight-kit/go/preflight_kit_sdk/v2"
+)
+
+// ChangeTicketPreflight only lets experiments run that carry a change ticket.
+type ChangeTicketPreflight struct {
+}
+
+// ChangeTicketPreflightState is what the preflight remembers between the start and the status
+// calls. Only exported fields are part of the state.
+type ChangeTicketPreflightState struct {
+	TicketId string
+}
+
+var _ preflight_kit_sdk.Preflight[ChangeTicketPreflightState] = (*ChangeTicketPreflight)(nil)
+
+func NewChangeTicketPreflight() *ChangeTicketPreflight {
+	return &ChangeTicketPreflight{}
+}
+
+func (p *ChangeTicketPreflight) NewEmptyState() ChangeTicketPreflightState {
+	return ChangeTicketPreflightState{}
+}
+
+func (p *ChangeTicketPreflight) Describe() preflight_kit_api.PreflightDescription {
+	return preflight_kit_api.PreflightDescription{
+		Id:                      "com.example.preflights.change-ticket",
+		Version:                 extbuild.GetSemverVersionStringOrUnknown(),
+		Label:                   "Change ticket check",
+		Description:             "Lets experiments run only with a change ticket.",
+		TargetAttributeIncludes: []string{},
+		Start:                   preflight_kit_api.MutatingEndpointReference{},
+		Status: preflight_kit_api.MutatingEndpointReferenceWithCallInterval{
+			CallInterval: extutil.Ptr("1s"),
+		},
 	}
+}
 
-	execution := executionObj.(preflight_kit_api.ExperimentExecutionAO)
+// Start reads the property from the experiment run and writes it to the state.
+func (p *ChangeTicketPreflight) Start(_ context.Context, state *ChangeTicketPreflightState, request preflight_kit_api.StartPreflightRequestBody) (*preflight_kit_api.StartResult, error) {
+	if properties := request.ExperimentExecution.Properties; properties != nil {
+		if value, ok := (*properties)["changeTicket"]; ok && value != nil {
+			state.TicketId = strings.TrimSpace(fmt.Sprint(value))
+		}
+	}
+	return &preflight_kit_api.StartResult{}, nil
+}
 
-	// Example check logic - in a real implementation, you would check
-	// if the current time is within the allowed maintenance window
-	if execution.Name != nil && *execution.Name == "OutsideMaintenanceWindow" {
+// Status reads the ticket from the state. The experiment run is not part of this call.
+func (p *ChangeTicketPreflight) Status(_ context.Context, state *ChangeTicketPreflightState) (*preflight_kit_api.StatusResult, error) {
+	if state.TicketId == "" {
 		return &preflight_kit_api.StatusResult{
 			Completed: true,
 			Error: &preflight_kit_api.PreflightKitError{
-				Title:  "Outside maintenance window",
-				Detail: extutil.Ptr("Experiment is scheduled outside the allowed maintenance window (8 PM to 6 AM UTC)"),
+				Title:  "No change ticket",
+				Detail: extutil.Ptr("Set the property \"changeTicket\" of the experiment to a change ticket."),
 				Status: extutil.Ptr(preflight_kit_api.Failed),
 			},
 		}, nil
 	}
 
-	// If all checks pass, return completed with no error
-	return &preflight_kit_api.StatusResult{Completed: true}, nil
+	// A real check would look the ticket up in your change system here.
+	return &preflight_kit_api.StatusResult{
+		Completed: true,
+		Summary: &preflight_kit_api.Summary{
+			Level: preflight_kit_api.SummaryLevelInfo,
+			Text:  fmt.Sprintf("Change ticket %s is set.", state.TicketId),
+		},
+	}, nil
 }
-
-// Cancel stops the preflight action
-func (p *MaintenanceWindowPreflight) Cancel(_ context.Context, request preflight_kit_api.CancelPreflightRequestBody) (*preflight_kit_api.CancelResult, error) {
-	// Clean up any resources associated with this preflight
-	p.runningPreflights.Delete(request.PreflightActionExecutionId)
-	p.statusCounts.Delete(request.PreflightActionExecutionId)
-
-	return &preflight_kit_api.CancelResult{}, nil
-}
-
-// incrementStatusCounter is a helper function to track status call counts
-func (p *MaintenanceWindowPreflight) incrementStatusCounter(id uuid.UUID) int {
-	current, _ := p.statusCounts.LoadOrStore(id, 0)
-	count := current.(int) + 1
-	p.statusCounts.Store(id, count)
-	return count
-}
-
 ```
 
+## Beyond the basics
 
+A preflight can do more than answer yes or no:
 
-These example demonstrate basic patterns for implementing preflight actions. Depending on your organization's needs, you can create more sophisticated checks that integrate with various systems to ensure experiments only run when conditions are appropriate.
+- **Read more of the experiment run:** besides the properties, `request.ExperimentExecution` in `Start` carries the name, steps, targets and who started the run.
+- **Write back:** return `Modifications` to set a property of the experiment run. The property must exist in Steadybit and be editable in the experiment run.
+- **Add a summary:** return a `Summary` that Steadybit shows with the preflight in the experiment run.
+- **Stop a running experiment:** with the trigger "While the experiment is running", Steadybit starts a new execution of the preflight at every interval. A failed result cancels the experiment.
+- **Clean up:** implement `preflight_kit_sdk.PreflightWithCancel` if the preflight has something to release. The SDK then declares the cancel endpoint for you.

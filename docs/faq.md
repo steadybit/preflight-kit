@@ -12,6 +12,6 @@ There are two common issues causing this:
 
 This could happen for several reasons:
 
-1. Ensure that your preflight action's `status` field is properly set to `"fail"` and includes a descriptive message when conditions are not met.
+1. Ensure that your preflight action returns an `error` whose `status` is `"failed"`, with a descriptive title, when conditions are not met. A status result must also say `"completed": true`.
 2. Check if the agent logs for any errors related to the preflight execution.
 3. Verify that the experiment is actually using the preflight action you've configured. See: [Preflight Integration](https://platform.steadybit.com/settings/integrations/preflightAction).
